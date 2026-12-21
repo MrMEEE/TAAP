@@ -42,6 +42,8 @@ Files alongside the spec are also available individually as RPM sources.
 
 `PRODUCT=TAAP` controls the document title and product-name displays. The overlay
 replaces the login/header/About logo, favicon and visible AWX translation values.
+The nginx config serves `/assets/` from the collected UI assets. Logo SVG wrappers
+keep only a root `viewBox`, allowing the compiled masthead logo to scale correctly.
 It preserves translation keys, API routes, Python modules, service names,
 upstream links and copyright notices.
 The application RPMs are `taap`, `taap-core` and `taap-ui`. Versioned

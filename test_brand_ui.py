@@ -4,6 +4,7 @@ import struct
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from brand_ui import brand_ui
@@ -39,7 +40,12 @@ class BrandingTests(unittest.TestCase):
             self.assertEqual(result['nested'], ['Ansible TAAP'])
             for name in ('link', 'identifier', 'copyright'):
                 self.assertEqual(result[name], original[name])
-            self.assertIn('data:image/png;base64,', (assets / 'awx-logo.svg').read_text())
+            svg = (assets / 'awx-logo.svg').read_text()
+            self.assertIn('data:image/png;base64,', svg)
+            element = ET.fromstring(svg)
+            self.assertEqual(element.attrib['viewBox'], '0 0 32 32')
+            self.assertNotIn('width', element.attrib)
+            self.assertNotIn('height', element.attrib)
 
     def test_unknown_ui_layout_fails_explicitly(self):
         with tempfile.TemporaryDirectory() as temporary:

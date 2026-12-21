@@ -19,7 +19,8 @@ def brand_ui(checkout: Path, resources: Path) -> None:
         raise ValueError('TAAP logo must be a PNG')
     width, height = struct.unpack('>II', image[16:24])
     encoded = base64.b64encode(image).decode('ascii')
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+    # Redundant root dimensions let SVGO remove viewBox, breaking masthead scaling.
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" '
            f'viewBox="0 0 {width} {height}"><title>TAAP</title>'
            f'<image width="{width}" height="{height}" href="data:image/png;base64,{encoded}"/>'
            '</svg>\n')
