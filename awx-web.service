@@ -1,0 +1,18 @@
+[Unit]
+Description=AWX web service (uWSGI)
+After=network-online.target redis.service valkey.service postgresql.service
+Wants=network-online.target
+PartOf=awx.target
+
+[Service]
+Type=simple
+User=awx
+Group=awx
+WorkingDirectory=/var/lib/awx
+ExecStart=/usr/bin/uwsgi /etc/tower/uwsgi.ini
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGQUIT
+
+[Install]
+WantedBy=awx.target

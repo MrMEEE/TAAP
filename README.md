@@ -1,0 +1,48 @@
+# TAAP - The Angry Automation Potato
+
+Release resources for TAAP, an independently branded RPM build of AWX.
+Upstream application code, APIs and service names remain unchanged.
+
+- `logo.png`: approved TAAP project logo.
+- `logo-transparent.png`: original artwork with a transparent background.
+- `logo-black.png`: black background and white-outlined lettering.
+- `logo-transparent-outline.png`: transparent background and white-outlined
+  lettering; used by default for the UI logo and favicon.
+- `taap.spec`: exported working ReqPM AWX spec, including its runtime fixes,
+  Receptor integration and TAAP build-time UI branding.
+- `awx-*.service`, `awx.target`, and configuration files: RPM extra sources.
+- `brand_ui.py`: branding overlay for the disposable ansible-ui source checkout.
+
+## ReqPM configuration
+
+ReqPM clones committed Git contents; it does not read uncommitted working files.
+Commit and push resource updates before building from a remote repository.
+
+In the release configuration, set:
+
+- **Release resources**: `https://github.com/MrMEEE/TAAP.git`, or
+  `/home/mj/Ansible/TAAP` when the worker runs on this host.
+- **Ref**: your branch, tag or commit.
+- **Spec path**: `taap.spec`.
+- Enable build network access for the UI.
+- Retain the AWX template selection for AWX-aware VM installation tests.
+
+Use **Fresh spec build** to load this spec, replacing the current package spec.
+Normal builds preserve manual/AI fixes already saved in ReqPM. Back up any later
+spec changes before replacing them.
+
+ReqPM supplies the application tarball and vendors the Receptor source selected
+by the release's Receptor ref. Keep `# ReqPM:receptor-integration` in this spec
+to retain this managed source preparation.
+
+The complete resource repository is supplied to RPM as
+`release-resources.tar.gz`, with a `release-resources/` top-level directory.
+The spec extracts it during `%prep` and applies branding before the UI build.
+Files alongside the spec are also available individually as RPM sources.
+
+`PRODUCT=TAAP` controls the document title and product-name displays. The overlay
+replaces the login/header/About logo, favicon and visible AWX translation values.
+It preserves translation keys, API routes, Python modules, service names,
+upstream links and copyright notices. This does not rename AWX RPM subpackages.
+The exported UI ref is pinned to the checked upstream `main` commit; update it only
+after checking the overlay and testing the rendered UI.

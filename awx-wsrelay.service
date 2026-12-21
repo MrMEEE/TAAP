@@ -1,0 +1,17 @@
+[Unit]
+Description=AWX websocket relay
+After=network-online.target redis.service valkey.service postgresql.service
+Wants=network-online.target
+PartOf=awx.target
+
+[Service]
+Type=simple
+User=awx
+Group=awx
+WorkingDirectory=/var/lib/awx
+ExecStart=/usr/bin/awx-manage run_wsrelay
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=awx.target

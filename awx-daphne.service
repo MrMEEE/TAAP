@@ -1,0 +1,17 @@
+[Unit]
+Description=AWX websocket service (daphne)
+After=network-online.target redis.service valkey.service postgresql.service
+Wants=network-online.target
+PartOf=awx.target
+
+[Service]
+Type=simple
+User=awx
+Group=awx
+WorkingDirectory=/var/lib/awx
+ExecStart=/usr/bin/daphne -b 127.0.0.1 -p 8051 --websocket_timeout -1 awx.asgi:channel_layer
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=awx.target

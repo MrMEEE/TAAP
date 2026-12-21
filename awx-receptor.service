@@ -1,0 +1,19 @@
+[Unit]
+Description=AWX receptor mesh node
+After=network-online.target redis.service valkey.service postgresql.service
+Wants=network-online.target
+PartOf=awx.target
+
+[Service]
+Type=simple
+User=awx
+Group=awx
+WorkingDirectory=/var/lib/awx
+ExecStart=/usr/bin/receptor --config /etc/receptor/receptor.conf
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=awx-receptor
+RuntimeDirectoryPreserve=yes
+
+[Install]
+WantedBy=awx.target
