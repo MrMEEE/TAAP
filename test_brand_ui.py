@@ -84,7 +84,7 @@ class BrandingTests(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which('rpmspec'), 'rpmspec is required')
 class PackagingTests(unittest.TestCase):
-    def test_taap_package_names_dependencies_and_upgrade_aliases(self):
+    def test_taap_package_names_dependencies_and_legacy_conflicts(self):
         source = Path(__file__).with_name('taap.spec').read_text()
         for with_ui in (True, False):
             with self.subTest(with_ui=with_ui), tempfile.TemporaryDirectory() as temporary:
@@ -93,25 +93,50 @@ class PackagingTests(unittest.TestCase):
                                                                      '%global with_ui 0'))
                 result = subprocess.run(
                     ['rpmspec', '-q', '--rpms', '--qf',
-                     '%{NAME}\t[%{REQUIRENAME} ]\t[%{PROVIDENAME} ]\t[%{OBSOLETENAME} ]\n',
+                     '%{NAME}\t[%{REQUIRENAME} ]\t[%{PROVIDENAME} ]\t'
+                     '[%{CONFLICTNAME} ]\t[%{OBSOLETENAME} ]\n',
                      str(spec)], capture_output=True, text=True, check=True,
                 )
                 packages = {}
                 for line in result.stdout.splitlines():
-                    name, requires, provides, obsoletes = line.split('\t')
-                    packages[name] = [set(value.split()) for value in (requires, provides, obsoletes)]
+                    name, requires, provides, conflicts, obsoletes = line.split('\t')
+                    packages[name] = [set(value.split()) for value in
+                                      (requires, provides, conflicts, obsoletes)]
                 self.assertEqual(set(packages), {'taap', 'taap-core', 'receptor'} |
                                  ({'taap-ui'} if with_ui else set()))
                 self.assertIn('taap-core', packages['taap'][0])
                 self.assertEqual('taap-ui' in packages['taap'][0], with_ui)
+                self.assertTrue({'user(taap)', 'group(taap)'} <= packages['taap'][1])
                 for name, old in (('taap', 'awx-rpm'), ('taap-core', 'awx-core'),
                                   ('taap-ui', 'awx-ui')):
                     if name not in packages:
                         continue
-                    requires, provides, obsoletes = packages[name]
+                    requires, provides, conflicts, obsoletes = packages[name]
                     self.assertFalse(requires & {'awx-rpm', 'awx-core', 'awx-ui'})
                     self.assertIn(old, provides)
-                    self.assertIn(old, obsoletes)
+                    self.assertIn(old, conflicts)
+                    self.assertNotIn(old, obsoletes)
+
+    def test_packaged_units_and_configuration_sources_exist(self):
+        root = Path(__file__).parent
+        spec = (root / 'taap.spec').read_text()
+        services = ('web', 'daphne', 'dispatcher', 'callback-receiver', 'wsrelay',
+                    'ws-heartbeat', 'cache-clear', 'receptor')
+        for unit in services:
+            path = root / f'taap-{unit}.service'
+            text = path.read_text()
+            self.assertIn('User=taap\n', text)
+            self.assertIn('Group=taap\n', text)
+            self.assertIn('PartOf=taap.target\n', text)
+            self.assertIn('WantedBy=taap.target\n', text)
+            self.assertIn(f'{path.name}\n', spec)
+        target = (root / 'taap.target').read_text()
+        for unit in services:
+            self.assertIn(f'taap-{unit}.service', target)
+        for filename in ('taap-settings.py', 'taap-uwsgi.ini', 'taap-nginx.conf',
+                         'taap-receptor.conf'):
+            self.assertTrue((root / filename).is_file())
+            self.assertIn(f'{filename}\n', spec)
 
 
 if __name__ == '__main__':

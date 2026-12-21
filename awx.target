@@ -1,7 +1,0 @@
-[Unit]
-Description=AWX services
-Wants=awx-web.service awx-daphne.service awx-dispatcher.service awx-callback-receiver.service awx-wsrelay.service awx-ws-heartbeat.service awx-cache-clear.service awx-receptor.service
-After=network-online.target
-
-[Install]
-WantedBy=multi-user.target

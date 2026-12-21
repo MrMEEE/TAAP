@@ -1,0 +1,7 @@
+[Unit]
+Description=TAAP services
+Wants=taap-web.service taap-daphne.service taap-dispatcher.service taap-callback-receiver.service taap-wsrelay.service taap-ws-heartbeat.service taap-cache-clear.service taap-receptor.service
+After=network-online.target
+
+[Install]
+WantedBy=multi-user.target

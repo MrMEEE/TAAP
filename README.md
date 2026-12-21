@@ -1,7 +1,7 @@
 # TAAP - The Angry Automation Potato
 
 Release resources for TAAP, an independently branded RPM build of AWX.
-Upstream application code, APIs and service names remain unchanged.
+Upstream application code and APIs remain unchanged.
 
 - `logo.png`: approved TAAP project logo.
 - `logo-transparent.png`: original artwork with a transparent background.
@@ -10,7 +10,7 @@ Upstream application code, APIs and service names remain unchanged.
   lettering; used by default for the UI logo and favicon.
 - `taap.spec`: exported working ReqPM AWX spec, including its runtime fixes,
   Receptor integration and TAAP build-time UI branding.
-- `awx-*.service`, `awx.target`, and configuration files: RPM extra sources.
+- `taap-*.service`, `taap.target`, and configuration files: RPM extra sources.
 - `brand_ui.py`: branding overlay for the disposable ansible-ui source checkout.
 - `login-branding.css`: responsive login-only logo alignment; does not affect the masthead.
 
@@ -49,12 +49,17 @@ of an optimized inline SVG; login-only CSS centers the logo alongside the form.
 For project, template, workflow and management-job pages, the overlay also uses
 AWX's `add_notificationtemplate` permission in organization filters, matching
 the current RBAC API's equivalent of the legacy notification-admin role.
-It preserves translation keys, API routes, Python modules, service names,
+It preserves translation keys, API routes, Python modules,
 upstream links and copyright notices.
-The application RPMs are `taap`, `taap-core` and `taap-ui`. Versioned
-`Provides`/`Obsoletes` retain compatibility with the earlier `awx-rpm`,
-`awx-core` and `awx-ui` names for same-version or older installations.
-The separately bundled upstream `receptor` RPM keeps its name, as do
-Python dependencies and internal AWX commands, paths and services.
+The application RPMs are `taap`, `taap-core` and `taap-ui`. They provide the
+legacy RPM names for dependencies but conflict with installed AWX RPMs; migration
+from an existing AWX installation is not supported.
+
+Services run as the `taap` user and group, with `taap-*.service` and
+`taap.target` as the canonical systemd units. Compatibility aliases retain the
+`awx-*` unit names. `taap-manage` aliases `awx-manage`, and `/etc/taap`,
+`/var/lib/taap` and `/var/log/taap` alias the internal AWX configuration, data
+and log paths. The separately bundled upstream `receptor` RPM, Python
+dependencies and internal AWX paths retain their existing names.
 The exported UI ref is pinned to the checked upstream `main` commit; update it only
 after checking the overlay and testing the rendered UI.

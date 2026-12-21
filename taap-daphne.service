@@ -1,17 +1,17 @@
 [Unit]
-Description=AWX websocket heartbeat
+Description=TAAP websocket service (daphne)
 After=network-online.target redis.service valkey.service postgresql.service
 Wants=network-online.target
-PartOf=awx.target
+PartOf=taap.target
 
 [Service]
 Type=simple
-User=awx
-Group=awx
+User=taap
+Group=taap
 WorkingDirectory=/var/lib/awx
-ExecStart=/usr/bin/awx-manage run_ws_heartbeat
+ExecStart=/usr/bin/daphne -b 127.0.0.1 -p 8051 --websocket_timeout -1 awx.asgi:channel_layer
 Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=awx.target
+WantedBy=taap.target

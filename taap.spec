@@ -16,7 +16,9 @@ Version:        24.6.1^20261120gitf323b9a
 Release:        1%{?dist}
 Summary:        TAAP - The Angry Automation Potato
 Provides:       awx-rpm = %{reqpm_awx_version}-%{release}
-Obsoletes:      awx-rpm <= %{reqpm_awx_version}-%{release}
+Provides:       user(taap)
+Provides:       group(taap)
+Conflicts:      awx-rpm
 
 License:        Apache-2.0
 URL:            https://github.com/ansible/awx.git
@@ -24,19 +26,19 @@ Source0:        %{name}-%{reqpm_awx_version}.tar.gz
 Source14:       receptor-src.tar.gz
 Source15:       release-resources.tar.gz
 BuildRequires:  golang >= %{receptor_go_version}
-Source1:        awx-settings.py
-Source2:        awx-uwsgi.ini
-Source3:        awx-nginx.conf
-Source4:        awx-receptor.conf
-Source5:        awx-web.service
-Source6:        awx-daphne.service
-Source7:        awx-dispatcher.service
-Source8:        awx-callback-receiver.service
-Source9:        awx-wsrelay.service
-Source10:       awx-ws-heartbeat.service
-Source11:       awx-cache-clear.service
-Source12:       awx-receptor.service
-Source13:       awx.target
+Source1:        taap-settings.py
+Source2:        taap-uwsgi.ini
+Source3:        taap-nginx.conf
+Source4:        taap-receptor.conf
+Source5:        taap-web.service
+Source6:        taap-daphne.service
+Source7:        taap-dispatcher.service
+Source8:        taap-callback-receiver.service
+Source9:        taap-wsrelay.service
+Source10:       taap-ws-heartbeat.service
+Source11:       taap-cache-clear.service
+Source12:       taap-receptor.service
+Source13:       taap.target
 
 
 BuildRequires:  python3-devel
@@ -321,7 +323,7 @@ This package contains the configuration, systemd services and nginx front end.
 
 %package -n taap-core
 Provides:       awx-core = %{reqpm_awx_version}-%{release}
-Obsoletes:      awx-core <= %{reqpm_awx_version}-%{release}
+Conflicts:      awx-core
 Requires:       python3dist(django-ansible-base) >= 2026.11.19
 Requires:       python3dist(dispatcherd) >= 2026.3.25
 BuildArch:      noarch
@@ -588,7 +590,7 @@ The TAAP Python application based on AWX, its Django apps and the awx-manage com
 %if %{with_ui}
 %package -n taap-ui
 Provides:       awx-ui = %{reqpm_awx_version}-%{release}
-Obsoletes:      awx-ui <= %{reqpm_awx_version}-%{release}
+Conflicts:      awx-ui
 BuildArch:      noarch
 Summary:        TAAP web user interface and static files
 Requires:       taap-core = %{reqpm_awx_version}-%{release}
@@ -664,32 +666,39 @@ install -Dpm 0640 %{SOURCE1} %{buildroot}%{_sysconfdir}/tower/settings.py
 install -Dpm 0644 %{SOURCE2} %{buildroot}%{_sysconfdir}/tower/uwsgi.ini
 install -Dpm 0644 %{SOURCE3} %{buildroot}%{_sysconfdir}/nginx/conf.d/awx.conf
 install -Dpm 0644 %{SOURCE4} %{buildroot}%{_sysconfdir}/receptor/receptor.conf
-install -Dpm 0644 %{SOURCE5} %{buildroot}%{_unitdir}/awx-web.service
-install -Dpm 0644 %{SOURCE6} %{buildroot}%{_unitdir}/awx-daphne.service
-install -Dpm 0644 %{SOURCE7} %{buildroot}%{_unitdir}/awx-dispatcher.service
-install -Dpm 0644 %{SOURCE8} %{buildroot}%{_unitdir}/awx-callback-receiver.service
-install -Dpm 0644 %{SOURCE9} %{buildroot}%{_unitdir}/awx-wsrelay.service
-install -Dpm 0644 %{SOURCE10} %{buildroot}%{_unitdir}/awx-ws-heartbeat.service
-install -Dpm 0644 %{SOURCE11} %{buildroot}%{_unitdir}/awx-cache-clear.service
-install -Dpm 0644 %{SOURCE12} %{buildroot}%{_unitdir}/awx-receptor.service
-install -Dpm 0644 %{SOURCE13} %{buildroot}%{_unitdir}/awx.target
+install -Dpm 0644 %{SOURCE5} %{buildroot}%{_unitdir}/taap-web.service
+install -Dpm 0644 %{SOURCE6} %{buildroot}%{_unitdir}/taap-daphne.service
+install -Dpm 0644 %{SOURCE7} %{buildroot}%{_unitdir}/taap-dispatcher.service
+install -Dpm 0644 %{SOURCE8} %{buildroot}%{_unitdir}/taap-callback-receiver.service
+install -Dpm 0644 %{SOURCE9} %{buildroot}%{_unitdir}/taap-wsrelay.service
+install -Dpm 0644 %{SOURCE10} %{buildroot}%{_unitdir}/taap-ws-heartbeat.service
+install -Dpm 0644 %{SOURCE11} %{buildroot}%{_unitdir}/taap-cache-clear.service
+install -Dpm 0644 %{SOURCE12} %{buildroot}%{_unitdir}/taap-receptor.service
+install -Dpm 0644 %{SOURCE13} %{buildroot}%{_unitdir}/taap.target
+for unit in web daphne dispatcher callback-receiver wsrelay ws-heartbeat cache-clear receptor; do
+    ln -s taap-${unit}.service %{buildroot}%{_unitdir}/awx-${unit}.service
+done
+ln -s taap.target %{buildroot}%{_unitdir}/awx.target
+ln -s awx-manage %{buildroot}%{_bindir}/taap-manage
 install -d %{buildroot}%{_sysconfdir}/tower/conf.d
 install -d %{buildroot}%{awx_home}/projects
 install -d %{buildroot}%{awx_home}/job_status
 install -d %{buildroot}%{awx_home}/rsyslog
 install -d %{buildroot}%{_localstatedir}/log/tower
+ln -s tower %{buildroot}%{_sysconfdir}/taap
+ln -s awx %{buildroot}%{_localstatedir}/lib/taap
+ln -s tower %{buildroot}%{_localstatedir}/log/taap
 
 %pre
-getent group awx >/dev/null || groupadd -r awx
-getent passwd awx >/dev/null || \
-    useradd -r -g awx -d %{awx_home} -s /bin/bash -c "AWX service account" awx
-exit 0
+getent group taap >/dev/null || groupadd -r taap
+getent passwd taap >/dev/null || \
+    useradd -r -g taap -d %{awx_home} -s /bin/bash -c "TAAP service account" taap
 
 %post
-%systemd_post awx-web.service awx-daphne.service awx-dispatcher.service awx-callback-receiver.service awx-wsrelay.service awx-ws-heartbeat.service awx-cache-clear.service awx-receptor.service awx.target
+%systemd_post taap-web.service taap-daphne.service taap-dispatcher.service taap-callback-receiver.service taap-wsrelay.service taap-ws-heartbeat.service taap-cache-clear.service taap-receptor.service taap.target
 if [ ! -s %{_sysconfdir}/tower/SECRET_KEY ]; then
     (umask 077; head -c 48 /dev/urandom | base64 > %{_sysconfdir}/tower/SECRET_KEY)
-    chown root:awx %{_sysconfdir}/tower/SECRET_KEY
+    chown root:taap %{_sysconfdir}/tower/SECRET_KEY
     chmod 0640 %{_sysconfdir}/tower/SECRET_KEY
 fi
 if [ ! -f %{_sysconfdir}/nginx/awx.key ]; then
@@ -699,15 +708,15 @@ if [ ! -f %{_sysconfdir}/nginx/awx.key ]; then
 fi
 
 %preun
-%systemd_preun awx-web.service awx-daphne.service awx-dispatcher.service awx-callback-receiver.service awx-wsrelay.service awx-ws-heartbeat.service awx-cache-clear.service awx-receptor.service awx.target
+%systemd_preun taap-web.service taap-daphne.service taap-dispatcher.service taap-callback-receiver.service taap-wsrelay.service taap-ws-heartbeat.service taap-cache-clear.service taap-receptor.service taap.target
 
 %postun
-%systemd_postun_with_restart awx-web.service awx-daphne.service awx-dispatcher.service awx-callback-receiver.service awx-wsrelay.service awx-ws-heartbeat.service awx-cache-clear.service awx-receptor.service awx.target
+%systemd_postun_with_restart taap-web.service taap-daphne.service taap-dispatcher.service taap-callback-receiver.service taap-wsrelay.service taap-ws-heartbeat.service taap-cache-clear.service taap-receptor.service taap.target
 
 %files
 %dir %{_sysconfdir}/tower
 %dir %{_sysconfdir}/tower/conf.d
-%attr(0640,root,awx) %config(noreplace) %{_sysconfdir}/tower/settings.py
+%attr(0640,root,taap) %config(noreplace) %{_sysconfdir}/tower/settings.py
 %config(noreplace) %{_sysconfdir}/tower/uwsgi.ini
 %config(noreplace) %{_sysconfdir}/nginx/conf.d/awx.conf
 %dir %{_sysconfdir}/receptor
@@ -721,14 +730,20 @@ fi
 %{_unitdir}/awx-cache-clear.service
 %{_unitdir}/awx-receptor.service
 %{_unitdir}/awx.target
-%dir %attr(0751,awx,awx) %{awx_home}
-%dir %attr(0750,awx,awx) %{awx_home}/projects
-%dir %attr(0750,awx,awx) %{awx_home}/job_status
-%dir %attr(0750,awx,awx) %{awx_home}/rsyslog
-%dir %attr(0750,awx,awx) %{_localstatedir}/log/tower
+%{_unitdir}/taap-*.service
+%{_unitdir}/taap.target
+%{_sysconfdir}/taap
+%{_localstatedir}/lib/taap
+%{_localstatedir}/log/taap
+%dir %attr(0751,taap,taap) %{awx_home}
+%dir %attr(0750,taap,taap) %{awx_home}/projects
+%dir %attr(0750,taap,taap) %{awx_home}/job_status
+%dir %attr(0750,taap,taap) %{awx_home}/rsyslog
+%dir %attr(0750,taap,taap) %{_localstatedir}/log/tower
 
 %files -n taap-core -f %{pyproject_files}
 %{_bindir}/awx-manage
+%{_bindir}/taap-manage
 
 %if %{with_ui}
 %files -n taap-ui
