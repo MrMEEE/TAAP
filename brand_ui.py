@@ -26,6 +26,21 @@ def brand_ui(checkout: Path, resources: Path) -> None:
     masthead_content = masthead.read_text()
     if original_brand not in masthead_content and image_brand not in masthead_content:
         raise RuntimeError('Unsupported ansible-ui masthead brand component')
+    role_filter_files = (
+        'administration/management-jobs/ManagementJobPage/ManagementJobPage.tsx',
+        'resources/templates/TemplatePage/TemplatePage.tsx',
+        'resources/templates/WorkflowJobTemplatePage/WorkflowJobTemplatePage.tsx',
+        'resources/projects/ProjectPage/ProjectPage.tsx',
+    )
+    role_filter_changes = []
+    for name in role_filter_files:
+        path = checkout / 'frontend' / 'awx' / name
+        if not path.is_file():
+            raise RuntimeError(f'Unsupported ansible-ui layout: missing {path}')
+        content = path.read_text()
+        if content.count('notification_admin_role') + content.count('add_notificationtemplate') != 1:
+            raise RuntimeError(f'Unsupported notification permission filter in {path}')
+        role_filter_changes.append((path, content.replace('notification_admin_role', 'add_notificationtemplate')))
     css = (resources / 'login-branding.css').read_text()
     image = (resources / 'logo-transparent-outline.png').read_bytes()
     if image[:8] != b'\x89PNG\r\n\x1a\n':
@@ -65,6 +80,8 @@ def brand_ui(checkout: Path, resources: Path) -> None:
     (login.parent / stylesheet).write_text(css)
     masthead.write_text(masthead_content.replace(original_brand, image_brand).replace(
         "import AwxBrand from '../../assets/awx-logo.svg';\n", ''))
+    for path, content in role_filter_changes:
+        path.write_text(content)
     print('TAAP logo, favicon and display translations applied; build with PRODUCT=TAAP')
 
 

@@ -46,6 +46,9 @@ replaces the login/header/About logo, favicon and visible AWX translation values
 The nginx config serves `/assets/` from the collected UI assets. Logo SVG wrappers
 keep only a root `viewBox`. The masthead loads the same logo as an image instead
 of an optimized inline SVG; login-only CSS centers the logo alongside the form.
+For project, template, workflow and management-job pages, the overlay also uses
+AWX's `add_notificationtemplate` permission in organization filters, matching
+the current RBAC API's equivalent of the legacy notification-admin role.
 It preserves translation keys, API routes, Python modules, service names,
 upstream links and copyright notices.
 The application RPMs are `taap`, `taap-core` and `taap-ui`. Versioned

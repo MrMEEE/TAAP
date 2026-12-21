@@ -25,6 +25,16 @@ class BrandingTests(unittest.TestCase):
             masthead = login.with_name('AwxMasthead.tsx')
             masthead.write_text("import AwxBrand from '../../assets/awx-logo.svg';\n"
                                 'const brand = <AwxBrand style={{ height: 60 }} />;\n')
+            role_files = [
+                'administration/management-jobs/ManagementJobPage/ManagementJobPage.tsx',
+                'resources/templates/TemplatePage/TemplatePage.tsx',
+                'resources/templates/WorkflowJobTemplatePage/WorkflowJobTemplatePage.tsx',
+                'resources/projects/ProjectPage/ProjectPage.tsx',
+            ]
+            for name in role_files:
+                path = checkout / 'frontend' / 'awx' / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("role_level: 'notification_admin_role'\n")
             css = '.pf-v5-c-login__header { align-self: center; }\n'
             (root / 'login-branding.css').write_text(css)
             translations = checkout / 'locales' / 'en' / 'translation.json'
@@ -59,6 +69,12 @@ class BrandingTests(unittest.TestCase):
             self.assertEqual((login.parent / 'taap-login-branding.css').read_text(), css)
             self.assertIn('<img src="/assets/awx-logo.svg" alt="TAAP"', masthead.read_text())
             self.assertNotIn('import AwxBrand', masthead.read_text())
+            for name in role_files:
+                self.assertEqual((checkout / 'frontend' / 'awx' / name).read_text(),
+                                 "role_level: 'add_notificationtemplate'\n")
+            (checkout / 'frontend' / 'awx' / role_files[0]).write_text('unexpected filter\n')
+            with self.assertRaisesRegex(RuntimeError, 'Unsupported notification permission filter'):
+                brand_ui(checkout, root)
 
     def test_unknown_ui_layout_fails_explicitly(self):
         with tempfile.TemporaryDirectory() as temporary:
