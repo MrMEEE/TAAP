@@ -12,6 +12,7 @@ Upstream application code, APIs and service names remain unchanged.
   Receptor integration and TAAP build-time UI branding.
 - `awx-*.service`, `awx.target`, and configuration files: RPM extra sources.
 - `brand_ui.py`: branding overlay for the disposable ansible-ui source checkout.
+- `login-branding.css`: responsive login-only logo alignment; does not affect the masthead.
 
 ## ReqPM configuration
 
@@ -43,7 +44,8 @@ Files alongside the spec are also available individually as RPM sources.
 `PRODUCT=TAAP` controls the document title and product-name displays. The overlay
 replaces the login/header/About logo, favicon and visible AWX translation values.
 The nginx config serves `/assets/` from the collected UI assets. Logo SVG wrappers
-keep only a root `viewBox`, allowing the compiled masthead logo to scale correctly.
+keep only a root `viewBox`. The masthead loads the same logo as an image instead
+of an optimized inline SVG; login-only CSS centers the logo alongside the form.
 It preserves translation keys, API routes, Python modules, service names,
 upstream links and copyright notices.
 The application RPMs are `taap`, `taap-core` and `taap-ui`. Versioned

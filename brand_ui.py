@@ -14,6 +14,19 @@ def brand_ui(checkout: Path, resources: Path) -> None:
     for name in ('awx-logo.svg', 'awx-icon.svg'):
         if not (assets / name).is_file():
             raise RuntimeError(f'Unsupported ansible-ui layout: missing {assets / name}')
+    login = checkout / 'frontend' / 'awx' / 'main' / 'AwxLogin.tsx'
+    if not login.is_file():
+        raise RuntimeError(f'Unsupported ansible-ui layout: missing {login}')
+    masthead = login.with_name('AwxMasthead.tsx')
+    if not masthead.is_file():
+        raise RuntimeError(f'Unsupported ansible-ui layout: missing {masthead}')
+    original_brand = '<AwxBrand style={{ height: 60 }} />'
+    image_brand = ('<img src="/assets/awx-logo.svg" alt="TAAP" '
+                   'style={{ height: 60, width: \'auto\' }} />')
+    masthead_content = masthead.read_text()
+    if original_brand not in masthead_content and image_brand not in masthead_content:
+        raise RuntimeError('Unsupported ansible-ui masthead brand component')
+    css = (resources / 'login-branding.css').read_text()
     image = (resources / 'logo-transparent-outline.png').read_bytes()
     if image[:8] != b'\x89PNG\r\n\x1a\n':
         raise ValueError('TAAP logo must be a PNG')
@@ -44,6 +57,14 @@ def brand_ui(checkout: Path, resources: Path) -> None:
     for path in translations:
         path.write_text(json.dumps(translate(json.loads(path.read_text())),
                                    ensure_ascii=False, indent=2) + '\n')
+    stylesheet = 'taap-login-branding.css'
+    css_import = f"import './{stylesheet}';\n"
+    content = login.read_text()
+    if css_import not in content:
+        login.write_text(css_import + content)
+    (login.parent / stylesheet).write_text(css)
+    masthead.write_text(masthead_content.replace(original_brand, image_brand).replace(
+        "import AwxBrand from '../../assets/awx-logo.svg';\n", ''))
     print('TAAP logo, favicon and display translations applied; build with PRODUCT=TAAP')
 
 

@@ -19,6 +19,14 @@ class BrandingTests(unittest.TestCase):
             assets.mkdir(parents=True)
             for name in ('awx-logo.svg', 'awx-icon.svg'):
                 (assets / name).write_text('<svg/>')
+            login = checkout / 'frontend' / 'awx' / 'main' / 'AwxLogin.tsx'
+            login.parent.mkdir(parents=True)
+            login.write_text('export function AwxLogin() {}\n')
+            masthead = login.with_name('AwxMasthead.tsx')
+            masthead.write_text("import AwxBrand from '../../assets/awx-logo.svg';\n"
+                                'const brand = <AwxBrand style={{ height: 60 }} />;\n')
+            css = '.pf-v5-c-login__header { align-self: center; }\n'
+            (root / 'login-branding.css').write_text(css)
             translations = checkout / 'locales' / 'en' / 'translation.json'
             translations.parent.mkdir(parents=True)
             original = {
@@ -46,6 +54,11 @@ class BrandingTests(unittest.TestCase):
             self.assertEqual(element.attrib['viewBox'], '0 0 32 32')
             self.assertNotIn('width', element.attrib)
             self.assertNotIn('height', element.attrib)
+            brand_ui(checkout, root)
+            self.assertEqual(login.read_text().count("import './taap-login-branding.css';"), 1)
+            self.assertEqual((login.parent / 'taap-login-branding.css').read_text(), css)
+            self.assertIn('<img src="/assets/awx-logo.svg" alt="TAAP"', masthead.read_text())
+            self.assertNotIn('import AwxBrand', masthead.read_text())
 
     def test_unknown_ui_layout_fails_explicitly(self):
         with tempfile.TemporaryDirectory() as temporary:
