@@ -1,5 +1,7 @@
 import json
+import shutil
 import struct
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -43,6 +45,38 @@ class BrandingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             with self.assertRaisesRegex(RuntimeError, 'Unsupported ansible-ui layout'):
                 brand_ui(Path(temporary), Path(temporary))
+
+
+@unittest.skipUnless(shutil.which('rpmspec'), 'rpmspec is required')
+class PackagingTests(unittest.TestCase):
+    def test_taap_package_names_dependencies_and_upgrade_aliases(self):
+        source = Path(__file__).with_name('taap.spec').read_text()
+        for with_ui in (True, False):
+            with self.subTest(with_ui=with_ui), tempfile.TemporaryDirectory() as temporary:
+                spec = Path(temporary) / 'taap.spec'
+                spec.write_text(source if with_ui else source.replace('%global with_ui 1',
+                                                                     '%global with_ui 0'))
+                result = subprocess.run(
+                    ['rpmspec', '-q', '--rpms', '--qf',
+                     '%{NAME}\t[%{REQUIRENAME} ]\t[%{PROVIDENAME} ]\t[%{OBSOLETENAME} ]\n',
+                     str(spec)], capture_output=True, text=True, check=True,
+                )
+                packages = {}
+                for line in result.stdout.splitlines():
+                    name, requires, provides, obsoletes = line.split('\t')
+                    packages[name] = [set(value.split()) for value in (requires, provides, obsoletes)]
+                self.assertEqual(set(packages), {'taap', 'taap-core', 'receptor'} |
+                                 ({'taap-ui'} if with_ui else set()))
+                self.assertIn('taap-core', packages['taap'][0])
+                self.assertEqual('taap-ui' in packages['taap'][0], with_ui)
+                for name, old in (('taap', 'awx-rpm'), ('taap-core', 'awx-core'),
+                                  ('taap-ui', 'awx-ui')):
+                    if name not in packages:
+                        continue
+                    requires, provides, obsoletes = packages[name]
+                    self.assertFalse(requires & {'awx-rpm', 'awx-core', 'awx-ui'})
+                    self.assertIn(old, provides)
+                    self.assertIn(old, obsoletes)
 
 
 if __name__ == '__main__':

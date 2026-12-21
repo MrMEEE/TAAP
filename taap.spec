@@ -10,11 +10,13 @@
 # ReqPM:receptor-integration
 %global receptor_version 1.6.10
 %global receptor_go_version 1.25.0
-Name:           awx-rpm
+Name:           taap
 Version:        24.6.1^20261120gitf323b9a
 %global reqpm_awx_version %{version}
 Release:        1%{?dist}
-Summary:        AWX - Ansible automation controller
+Summary:        TAAP - The Angry Automation Potato
+Provides:       awx-rpm = %{reqpm_awx_version}-%{release}
+Obsoletes:      awx-rpm <= %{reqpm_awx_version}-%{release}
 
 License:        Apache-2.0
 URL:            https://github.com/ansible/awx.git
@@ -300,9 +302,9 @@ BuildRequires:  python3dist(zstandard)
 # ReqPM:project-buildrequires-end
 %endif
 
-Requires:       awx-core = %{reqpm_awx_version}-%{release}
+Requires:       taap-core = %{reqpm_awx_version}-%{release}
 %if %{with_ui}
-Requires:       awx-ui = %{reqpm_awx_version}-%{release}
+Requires:       taap-ui = %{reqpm_awx_version}-%{release}
 %endif
 Requires:       nginx
 Requires:       (redis or valkey)
@@ -313,15 +315,17 @@ Requires(pre):  shadow-utils
 %{?systemd_requires}
 
 %description
-AWX provides a web-based user interface, REST API and task engine built on top of Ansible.
+TAAP provides a web-based user interface, REST API and task engine built on top of Ansible and AWX.
 
 This package contains the configuration, systemd services and nginx front end.
 
-%package -n awx-core
+%package -n taap-core
+Provides:       awx-core = %{reqpm_awx_version}-%{release}
+Obsoletes:      awx-core <= %{reqpm_awx_version}-%{release}
 Requires:       python3dist(django-ansible-base) >= 2026.11.19
 Requires:       python3dist(dispatcherd) >= 2026.3.25
 BuildArch:      noarch
-Summary:        AWX Python application and awx-manage
+Summary:        TAAP Python application and awx-manage
 Requires:       gettext
 Requires:       git-core
 Requires:       xmlsec1
@@ -578,17 +582,19 @@ Requires:       python3dist(zope-interface)
 Requires:       python3dist(zstandard)
 # ReqPM:project-requires-end
 
-%description -n awx-core
-The AWX Python application, its Django apps and the awx-manage command.
+%description -n taap-core
+The TAAP Python application based on AWX, its Django apps and the awx-manage command.
 
 %if %{with_ui}
-%package -n awx-ui
+%package -n taap-ui
+Provides:       awx-ui = %{reqpm_awx_version}-%{release}
+Obsoletes:      awx-ui <= %{reqpm_awx_version}-%{release}
 BuildArch:      noarch
-Summary:        AWX web user interface and static files
-Requires:       awx-core = %{reqpm_awx_version}-%{release}
+Summary:        TAAP web user interface and static files
+Requires:       taap-core = %{reqpm_awx_version}-%{release}
 
-%description -n awx-ui
-The AWX web user interface (ansible-ui) and the collected Django static files.
+%description -n taap-ui
+The TAAP-branded web user interface (ansible-ui) and the collected Django static files.
 %endif
 
 %package -n receptor
@@ -721,11 +727,11 @@ fi
 %dir %attr(0750,awx,awx) %{awx_home}/rsyslog
 %dir %attr(0750,awx,awx) %{_localstatedir}/log/tower
 
-%files -n awx-core -f %{pyproject_files}
+%files -n taap-core -f %{pyproject_files}
 %{_bindir}/awx-manage
 
 %if %{with_ui}
-%files -n awx-ui
+%files -n taap-ui
 %{awx_home}/public
 %endif
 

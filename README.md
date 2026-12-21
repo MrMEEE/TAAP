@@ -43,6 +43,11 @@ Files alongside the spec are also available individually as RPM sources.
 `PRODUCT=TAAP` controls the document title and product-name displays. The overlay
 replaces the login/header/About logo, favicon and visible AWX translation values.
 It preserves translation keys, API routes, Python modules, service names,
-upstream links and copyright notices. This does not rename AWX RPM subpackages.
+upstream links and copyright notices.
+The application RPMs are `taap`, `taap-core` and `taap-ui`. Versioned
+`Provides`/`Obsoletes` retain compatibility with the earlier `awx-rpm`,
+`awx-core` and `awx-ui` names for same-version or older installations.
+The separately bundled upstream `receptor` RPM keeps its name, as do
+Python dependencies and internal AWX commands, paths and services.
 The exported UI ref is pinned to the checked upstream `main` commit; update it only
 after checking the overlay and testing the rendered UI.
