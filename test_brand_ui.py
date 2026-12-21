@@ -31,10 +31,24 @@ class BrandingTests(unittest.TestCase):
                 'resources/templates/WorkflowJobTemplatePage/WorkflowJobTemplatePage.tsx',
                 'resources/projects/ProjectPage/ProjectPage.tsx',
             ]
-            for name in role_files:
+            (checkout / 'frontend' / 'awx' / 'common').mkdir(parents=True)
+            for name in ('notificationPermission.ts', 'useNotificationAdminOrganizations.ts'):
+                shutil.copy2(Path(__file__).with_name(name), root / name)
+            for index, name in enumerate(role_files):
                 path = checkout / 'frontend' / 'awx' / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text("role_level: 'notification_admin_role'\n")
+                if index == 3:
+                    call = ("useGet<AwxItemsResponse<Organization>>(awxAPI`/organizations/`, {\n"
+                            "    role_level: 'notification_admin_role',\n"
+                            "  })")
+                else:
+                    call = ("useGet<AwxItemsResponse<Organization>>(\n"
+                            "    awxAPI`/organizations/?role_level=notification_admin_role`\n"
+                            "  )")
+                path.write_text(
+                    "import { AwxItemsResponse } from '../../../common/AwxItemsResponse';\n"
+                    "import { Organization } from '../../../interfaces/Organization';\n"
+                    f'const result = {call};\n')
             css = '.pf-v5-c-login__header { align-self: center; }\n'
             (root / 'login-branding.css').write_text(css)
             translations = checkout / 'locales' / 'en' / 'translation.json'
@@ -64,15 +78,24 @@ class BrandingTests(unittest.TestCase):
             self.assertEqual(element.attrib['viewBox'], '0 0 32 32')
             self.assertNotIn('width', element.attrib)
             self.assertNotIn('height', element.attrib)
+            helper = checkout / 'frontend' / 'awx' / 'common' / 'notificationPermission.ts'
+            helper.unlink()
             brand_ui(checkout, root)
+            self.assertTrue(helper.is_file())
             self.assertEqual(login.read_text().count("import './taap-login-branding.css';"), 1)
             self.assertEqual((login.parent / 'taap-login-branding.css').read_text(), css)
             self.assertIn('<img src="/assets/awx-logo.svg" alt="TAAP"', masthead.read_text())
             self.assertNotIn('import AwxBrand', masthead.read_text())
             for name in role_files:
-                self.assertEqual((checkout / 'frontend' / 'awx' / name).read_text(),
-                                 "role_level: 'add_notificationtemplate'\n")
-            (checkout / 'frontend' / 'awx' / role_files[0]).write_text('unexpected filter\n')
+                content = (checkout / 'frontend' / 'awx' / name).read_text()
+                self.assertIn('useNotificationAdminOrganizations()', content)
+                self.assertNotIn('notification_admin_role', content)
+                self.assertNotIn('add_notificationtemplate', content)
+            modern = checkout / 'frontend' / 'awx' / role_files[0]
+            modern.write_text("role_level: 'add_notificationtemplate'\n")
+            brand_ui(checkout, root)
+            self.assertEqual(modern.read_text(), "role_level: 'add_notificationtemplate'\n")
+            modern.write_text("role_level: 'notification_admin_role'\n")
             with self.assertRaisesRegex(RuntimeError, 'Unsupported notification permission filter'):
                 brand_ui(checkout, root)
 
@@ -80,6 +103,55 @@ class BrandingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             with self.assertRaisesRegex(RuntimeError, 'Unsupported ansible-ui layout'):
                 brand_ui(Path(temporary), Path(temporary))
+
+
+@unittest.skipUnless(shutil.which('node'), 'node is required')
+class NotificationCompatibilityTests(unittest.TestCase):
+    def test_only_unsupported_legacy_role_retries_and_other_errors_propagate(self):
+        help_output = subprocess.run(['node', '--help'], capture_output=True, text=True, check=True).stdout
+        if not any(flag in help_output for flag in ('--experimental-strip-types', '--no-experimental-strip-types')):
+            self.skipTest('node with TypeScript stripping is required')
+        helper = Path(__file__).with_name('notificationPermission.ts').resolve().as_uri()
+        script = """
+import assert from 'node:assert/strict';
+const { requestNotificationOrganizations } = await import(process.argv[1]);
+const original = '/organizations/?role_level=notification_admin_role';
+const fallback = '/organizations/?role_level=add_notificationtemplate';
+const invalid = { statusCode: 400, body: {
+  detail: 'The permission notification_admin_role is not valid for model organization'
+} };
+let calls = [];
+const result = { results: [{ id: 1 }] };
+assert.equal(await requestNotificationOrganizations(async url => {
+  calls.push(url); return result;
+}, original, fallback), result);
+assert.deepEqual(calls, [original]);
+calls = [];
+assert.equal(await requestNotificationOrganizations(async url => {
+  calls.push(url); if (url === original) throw invalid; return result;
+}, original, fallback), result);
+assert.deepEqual(calls, [original, fallback]);
+for (const error of [
+  { statusCode: 403, body: invalid.body },
+  { statusCode: 400, body: { detail: 'different error' } },
+  new Error('network error'),
+]) {
+  calls = [];
+  await assert.rejects(requestNotificationOrganizations(async url => {
+    calls.push(url); throw error;
+  }, original, fallback), value => value === error);
+  assert.deepEqual(calls, [original]);
+}
+const fallbackError = new Error('fallback failed');
+calls = [];
+await assert.rejects(requestNotificationOrganizations(async url => {
+  calls.push(url); throw url === original ? invalid : fallbackError;
+}, original, fallback), value => value === fallbackError);
+assert.deepEqual(calls, [original, fallback]);
+"""
+        result = subprocess.run(['node', '--experimental-strip-types', '--input-type=module', '-e',
+                                 script, helper], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 @unittest.skipUnless(shutil.which('rpmspec'), 'rpmspec is required')

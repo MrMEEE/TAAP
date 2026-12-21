@@ -33,14 +33,49 @@ def brand_ui(checkout: Path, resources: Path) -> None:
         'resources/projects/ProjectPage/ProjectPage.tsx',
     )
     role_filter_changes = []
+    needs_role_filter_helper = False
     for name in role_filter_files:
         path = checkout / 'frontend' / 'awx' / name
         if not path.is_file():
             raise RuntimeError(f'Unsupported ansible-ui layout: missing {path}')
         content = path.read_text()
-        if content.count('notification_admin_role') + content.count('add_notificationtemplate') != 1:
+        if 'notification_admin_role' not in content:
+            needs_role_filter_helper |= 'useNotificationAdminOrganizations()' in content
+            continue
+        direct = ("useGet<AwxItemsResponse<Organization>>(\n"
+                  "    awxAPI`/organizations/?role_level=notification_admin_role`\n"
+                  "  )")
+        query = ("useGet<AwxItemsResponse<Organization>>(awxAPI`/organizations/`, {\n"
+                 "    role_level: 'notification_admin_role',\n"
+                 "  })")
+        imports = (
+            "import { AwxItemsResponse } from '../../../common/AwxItemsResponse';\n",
+            "import { Organization } from '../../../interfaces/Organization';\n",
+        )
+        matches = sum(content.count(expression) for expression in (direct, query))
+        if content.count('notification_admin_role') != 1 or matches != 1 or any(
+            content.count(item) != 1 for item in imports
+        ):
             raise RuntimeError(f'Unsupported notification permission filter in {path}')
-        role_filter_changes.append((path, content.replace('notification_admin_role', 'add_notificationtemplate')))
+        content = content.replace(direct, 'useNotificationAdminOrganizations()').replace(
+            query, 'useNotificationAdminOrganizations()')
+        role_import = ("import { useNotificationAdminOrganizations } from "
+                       "'../../../common/useNotificationAdminOrganizations';\n")
+        if re.search(r'\bAwxItemsResponse\b', content.replace(imports[0], '')):
+            role_import += imports[0]
+        content = content.replace(imports[0], role_import)
+        if not re.search(r'\bOrganization\b', content.replace(imports[1], '')):
+            content = content.replace(imports[1], '')
+        if not re.search(r'\buseGet\s*(?:<|\()', content):
+            content = content.replace('import { useGet, useGetItem }',
+                                      'import { useGetItem }')
+            content = content.replace("import { useGet } from '../../../../common/crud/useGet';\n", '')
+        role_filter_changes.append((path, content))
+        needs_role_filter_helper = True
+    role_helpers = {
+        name: (resources / name).read_text()
+        for name in ('notificationPermission.ts', 'useNotificationAdminOrganizations.ts')
+    } if needs_role_filter_helper else {}
     css = (resources / 'login-branding.css').read_text()
     image = (resources / 'logo-transparent-outline.png').read_bytes()
     if image[:8] != b'\x89PNG\r\n\x1a\n':
@@ -82,6 +117,8 @@ def brand_ui(checkout: Path, resources: Path) -> None:
         "import AwxBrand from '../../assets/awx-logo.svg';\n", ''))
     for path, content in role_filter_changes:
         path.write_text(content)
+    for name, content in role_helpers.items():
+        (checkout / 'frontend' / 'awx' / 'common' / name).write_text(content)
     print('TAAP logo, favicon and display translations applied; build with PRODUCT=TAAP')
 
 

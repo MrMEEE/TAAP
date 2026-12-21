@@ -12,6 +12,8 @@ Upstream application code and APIs remain unchanged.
   Receptor integration and TAAP build-time UI branding.
 - `taap-*.service`, `taap.target`, and configuration files: RPM extra sources.
 - `brand_ui.py`: branding overlay for the disposable ansible-ui source checkout.
+- `notificationPermission.ts`, `useNotificationAdminOrganizations.ts`: targeted
+  notification-permission compatibility for the UI.
 - `login-branding.css`: responsive login-only logo alignment; does not affect the masthead.
 
 ## ReqPM configuration
@@ -46,9 +48,11 @@ replaces the login/header/About logo, favicon and visible AWX translation values
 The nginx config serves `/assets/` from the collected UI assets. Logo SVG wrappers
 keep only a root `viewBox`. The masthead loads the same logo as an image instead
 of an optimized inline SVG; login-only CSS centers the logo alongside the form.
-For project, template, workflow and management-job pages, the overlay also uses
-AWX's `add_notificationtemplate` permission in organization filters, matching
-the current RBAC API's equivalent of the legacy notification-admin role.
+For project, template, workflow and management-job pages, the overlay first
+tries the UI's notification-admin role filter. If the backend specifically
+rejects that role as invalid for organizations, it retries with the equivalent
+`add_notificationtemplate` permission. Other errors remain visible, and UI
+versions that no longer use the legacy filter are left unchanged.
 It preserves translation keys, API routes, Python modules,
 upstream links and copyright notices.
 The application RPMs are `taap`, `taap-core` and `taap-ui`. They provide the
