@@ -21,22 +21,25 @@ Upstream application code and APIs remain unchanged.
 ReqPM clones committed Git contents; it does not read uncommitted working files.
 Commit and push resource updates before building from a remote repository.
 
-In the release configuration, set:
+In the release configuration, set **Release resources** to
+`https://github.com/MrMEEE/TAAP.git` (or a worker-local clone), choose the **Ref**,
+and enable build network access for the UI. ReqPM reads `reqpm.yaml`, which
+defines the `TAAP (AWX + Receptor)` template:
 
-- **Release resources**: `https://github.com/MrMEEE/TAAP.git`, or
-  `/home/mj/Ansible/TAAP` when the worker runs on this host.
-- **Ref**: your branch, tag or commit.
-- **Spec path**: `taap.spec`.
-- Enable build network access for the UI.
-- Retain the AWX template selection for AWX-aware VM installation tests.
+- `taap.spec` is the spec.
+- `reqpm/prepare.sh` runs in a mock chroot with network access before the SRPM is
+  built. It vendors the Receptor sources for the **Receptor git ref** parameter
+  (blank selects the latest stable tag) and updates `receptor_version` and
+  `receptor_go_version` in the spec.
+- `reqpm/test.sh` sets up and checks the installed application for the release's
+  **Test** button. The `test` section of `reqpm.yaml` also sets the EL version,
+  web port and health check, and the test VM/container size.
 
 Use **Fresh spec build** to load this spec, replacing the current package spec.
 Normal builds preserve manual/AI fixes already saved in ReqPM. Back up any later
 spec changes before replacing them.
 
-ReqPM supplies the application tarball and vendors the Receptor source selected
-by the release's Receptor ref. Keep `# ReqPM:receptor-integration` in this spec
-to retain this managed source preparation.
+Check the test script with `python3 -m unittest test_reqpm_setup`.
 
 The complete resource repository is supplied to RPM as
 `release-resources.tar.gz`, with a `release-resources/` top-level directory.

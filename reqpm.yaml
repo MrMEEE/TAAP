@@ -1,0 +1,27 @@
+templates:
+  taap:
+    label: TAAP (AWX + Receptor)
+    description: AWX-based automation platform with web UI, services and a bundled Receptor
+    spec: taap.spec
+    requires_network: true
+    parameters:
+      receptor_ref:
+        label: Receptor git ref
+        help: Tag, branch or commit; blank selects the latest stable release
+        default: ''
+    prepare:
+      script: reqpm/prepare.sh
+      packages: [golang, git-core]
+    test:
+      rhel_version: '10'
+      script: reqpm/test.sh
+      web:
+        port: 8043
+        health_path: /api/v2/ping/
+        username: admin
+      vm:
+        cpus: 2
+        memory_gb: 4
+        disk_gb: 30
+      container:
+        memory_gb: 8

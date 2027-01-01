@@ -7,7 +7,7 @@
 %global ui_git_ref 96dcf0bc903780360e13c5614c35662d75157c05
 %global awx_home /var/lib/awx
 
-# ReqPM:receptor-integration
+# Both are updated by reqpm/prepare.sh to match the vendored Receptor
 %global receptor_version 1.6.10
 %global receptor_go_version 1.25.0
 Name:           taap
@@ -48,6 +48,8 @@ BuildRequires:  python3-pip
 BuildRequires:  python3-setuptools
 BuildRequires:  python3-wheel
 BuildRequires:  systemd-rpm-macros
+# Imported by AWX but not declared as a dependency
+BuildRequires:  python3dist(logutils)
 %if %{with_ui}
 BuildRequires:  git-core
 BuildRequires:  nodejs
@@ -334,6 +336,7 @@ Requires:       xmlsec1
 Requires:       xmlsec1-openssl
 Requires:       libpq
 Recommends:     ansible-core
+Requires:       python3dist(logutils)
 # ReqPM:project-requires-begin
 Requires:       python3dist(adal)
 Requires:       python3dist(aiodns)
