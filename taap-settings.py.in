@@ -16,9 +16,9 @@ DATABASES = {
     'default': {
         'ATOMIC_REQUESTS': True,
         'ENGINE': 'awx.main.db.profiled_pg',
-        'NAME': 'awx',
-        'USER': 'awx',
-        'PASSWORD': 'awx',
+        'NAME': '@REQPM_VALUE_DATABASE_NAME@',
+        'USER': '@REQPM_VALUE_SERVICE_USER@',
+        'PASSWORD': '',
         'HOST': 'localhost',
         'PORT': '5432',
     }
@@ -35,7 +35,7 @@ CHANNEL_LAYERS = {
 }
 
 # Websocket relay between cluster nodes (plain http listener in /etc/nginx/conf.d/awx.conf).
-BROADCAST_WEBSOCKET_PORT = 8013
+BROADCAST_WEBSOCKET_PORT = @REQPM_VALUE_RELAY_PORT@
 BROADCAST_WEBSOCKET_PROTOCOL = 'http'
 BROADCAST_WEBSOCKET_VERIFY_CERT = False
 

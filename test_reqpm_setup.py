@@ -64,7 +64,7 @@ class TestScriptTests(unittest.TestCase):
 awx-manage() { :; }
 rpm() {
     case "$*" in
-        "-q receptor postgresql-server valkey nginx") return 0 ;;
+        "-q receptor postgresql-server valkey nginx podman") return 0 ;;
         "-qf awx-manage /var/lib/awx/public") printf 'taap-core\\ntaap-ui\\n' ;;
         *) echo "Unexpected RPM name check: $*" >&2; return 1 ;;
     esac

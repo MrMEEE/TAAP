@@ -1,15 +1,15 @@
 [Unit]
-Description=TAAP websocket relay
+Description=TAAP cache clear service
 After=network-online.target redis.service valkey.service postgresql.service
 Wants=network-online.target
 PartOf=taap.target
 
 [Service]
 Type=simple
-User=taap
-Group=taap
-WorkingDirectory=/var/lib/awx
-ExecStart=/usr/bin/awx-manage run_wsrelay
+User=@REQPM_VALUE_SERVICE_USER@
+Group=@REQPM_VALUE_SERVICE_USER@
+WorkingDirectory=@REQPM_VALUE_APP_HOME@
+ExecStart=/usr/bin/awx-manage run_cache_clear
 Restart=on-failure
 RestartSec=5
 

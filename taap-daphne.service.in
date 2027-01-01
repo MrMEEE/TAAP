@@ -6,10 +6,10 @@ PartOf=taap.target
 
 [Service]
 Type=simple
-User=taap
-Group=taap
-WorkingDirectory=/var/lib/awx
-ExecStart=/usr/bin/daphne -b 127.0.0.1 -p 8051 --websocket_timeout -1 awx.asgi:channel_layer
+User=@REQPM_VALUE_SERVICE_USER@
+Group=@REQPM_VALUE_SERVICE_USER@
+WorkingDirectory=@REQPM_VALUE_APP_HOME@
+ExecStart=/usr/bin/daphne -b 127.0.0.1 -p @REQPM_VALUE_DAPHNE_PORT@ --websocket_timeout -1 awx.asgi:channel_layer
 Restart=on-failure
 RestartSec=5
 

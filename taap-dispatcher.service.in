@@ -1,18 +1,17 @@
 [Unit]
-Description=TAAP web service (uWSGI)
+Description=TAAP task dispatcher
 After=network-online.target redis.service valkey.service postgresql.service
 Wants=network-online.target
 PartOf=taap.target
 
 [Service]
 Type=simple
-User=taap
-Group=taap
-WorkingDirectory=/var/lib/awx
-ExecStart=/usr/bin/uwsgi /etc/tower/uwsgi.ini
+User=@REQPM_VALUE_SERVICE_USER@
+Group=@REQPM_VALUE_SERVICE_USER@
+WorkingDirectory=@REQPM_VALUE_APP_HOME@
+ExecStart=/usr/bin/awx-manage dispatcherd
 Restart=on-failure
 RestartSec=5
-KillSignal=SIGQUIT
 
 [Install]
 WantedBy=taap.target

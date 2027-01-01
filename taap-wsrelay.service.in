@@ -1,19 +1,17 @@
 [Unit]
-Description=TAAP receptor mesh node
+Description=TAAP websocket relay
 After=network-online.target redis.service valkey.service postgresql.service
 Wants=network-online.target
 PartOf=taap.target
 
 [Service]
 Type=simple
-User=taap
-Group=taap
-WorkingDirectory=/var/lib/awx
-ExecStart=/usr/bin/receptor --config /etc/receptor/receptor.conf
+User=@REQPM_VALUE_SERVICE_USER@
+Group=@REQPM_VALUE_SERVICE_USER@
+WorkingDirectory=@REQPM_VALUE_APP_HOME@
+ExecStart=/usr/bin/awx-manage run_wsrelay
 Restart=on-failure
 RestartSec=5
-RuntimeDirectory=awx-receptor
-RuntimeDirectoryPreserve=yes
 
 [Install]
 WantedBy=taap.target

@@ -12,7 +12,7 @@ mode=$(stat -c %a "$password_file")
 (( (8#$mode & 077) == 0 )) || { echo "Admin password file must be private" >&2; exit 1; }
 
 step "Checking packaged dependencies"
-rpm -q receptor postgresql-server valkey nginx >/dev/null
+rpm -q receptor postgresql-server valkey nginx podman >/dev/null
 manager=$(command -v awx-manage)
 rpm -qf "$manager" /var/lib/awx/public >/dev/null
 service_user=$(systemctl show awx-dispatcher.service -p User --value)

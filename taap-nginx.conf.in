@@ -5,35 +5,35 @@ map $http_upgrade $awx_connection_upgrade {
 }
 
 upstream awx_uwsgi {
-    server 127.0.0.1:8050;
+    server 127.0.0.1:@REQPM_VALUE_UWSGI_PORT@;
 }
 
 upstream awx_daphne {
-    server 127.0.0.1:8051;
+    server 127.0.0.1:@REQPM_VALUE_DAPHNE_PORT@;
 }
 
 # Plain http listener used by the websocket relay between AWX nodes.
 server {
-    listen 8013 default_server;
+    listen @REQPM_VALUE_RELAY_PORT@ default_server;
     server_name _;
     keepalive_timeout 65;
     server_tokens off;
     add_header X-Content-Type-Options nosniff;
 
     location /static/ {
-        alias /var/lib/awx/public/static/;
+        alias @REQPM_VALUE_APP_HOME@/public/static/;
     }
 
     location /assets/ {
-        alias /var/lib/awx/public/static/awx/assets/;
+        alias @REQPM_VALUE_APP_HOME@/public/static/awx/assets/;
     }
 
     location /locales {
-        alias /var/lib/awx/public/static/awx/locales;
+        alias @REQPM_VALUE_APP_HOME@/public/static/awx/locales;
     }
 
     location /favicon.ico {
-        alias /var/lib/awx/public/static/media/favicon.ico;
+        alias @REQPM_VALUE_APP_HOME@/public/static/media/favicon.ico;
     }
 
     location ~ ^/(websocket|api/websocket)/ {
@@ -57,7 +57,7 @@ server {
 }
 
 server {
-    listen 8043 default_server ssl;
+    listen @REQPM_VALUE_WEB_PORT@ default_server ssl;
     server_name _;
     keepalive_timeout 65;
     server_tokens off;
@@ -75,19 +75,19 @@ server {
     add_header X-Content-Type-Options nosniff;
 
     location /static/ {
-        alias /var/lib/awx/public/static/;
+        alias @REQPM_VALUE_APP_HOME@/public/static/;
     }
 
     location /assets/ {
-        alias /var/lib/awx/public/static/awx/assets/;
+        alias @REQPM_VALUE_APP_HOME@/public/static/awx/assets/;
     }
 
     location /locales {
-        alias /var/lib/awx/public/static/awx/locales;
+        alias @REQPM_VALUE_APP_HOME@/public/static/awx/locales;
     }
 
     location /favicon.ico {
-        alias /var/lib/awx/public/static/media/favicon.ico;
+        alias @REQPM_VALUE_APP_HOME@/public/static/media/favicon.ico;
     }
 
     location ~ ^/(websocket|api/websocket)/ {

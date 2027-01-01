@@ -8,7 +8,7 @@
 # A local backend keeps the mesh running even before any peers are configured.
 - tcp-listener:
     bindaddr: 127.0.0.1
-    port: 27199
+    port: @REQPM_VALUE_RECEPTOR_PORT@
 
 - control-service:
     service: control

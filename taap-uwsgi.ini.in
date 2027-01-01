@@ -1,13 +1,13 @@
 [uwsgi]
 
-socket = 127.0.0.1:8050
+socket = 127.0.0.1:@REQPM_VALUE_UWSGI_PORT@
 processes = 5
 master = true
 vacuum = true
 no-orphans = true
 lazy-apps = true
 manage-script-name = true
-master-fifo = /var/lib/awx/awxfifo
+master-fifo = @REQPM_VALUE_APP_HOME@/awxfifo
 max-requests = 1000
 buffer-size = 32768
 harakiri = 115

@@ -8,9 +8,10 @@ Upstream application code and APIs remain unchanged.
 - `logo-black.png`: black background and white-outlined lettering.
 - `logo-transparent-outline.png`: transparent background and white-outlined
   lettering; used by default for the UI logo and favicon.
-- `taap.spec`: exported working ReqPM AWX spec, including its runtime fixes,
-  Receptor integration and TAAP build-time UI branding.
-- `taap-*.service`, `taap.target`, and configuration files: RPM extra sources.
+- `taap.spec.in`: version-independent RPM template with ReqPM-managed dependency
+  blocks, Receptor integration and TAAP build-time UI branding.
+- `taap-*.service.in`, `taap.target.in`, and configuration templates: rendered RPM
+  extra sources. Generated specs and service/configuration files are not stored.
 - `brand_ui.py`: branding overlay for the disposable ansible-ui source checkout.
 - `notificationPermission.ts`, `useNotificationAdminOrganizations.ts`: targeted
   notification-permission compatibility for the UI.
@@ -26,11 +27,24 @@ In the release configuration, set **Release resources** to
 and enable build network access for the UI. ReqPM reads `reqpm.yaml`, which
 defines the `TAAP (AWX + Receptor)` template:
 
-- `taap.spec` is the spec.
+- ReqPM renders `taap.spec` and service/configuration sources from the `render`
+  mapping before archiving sources and running the Mock prebuild. Application
+  and Python versions come from the selected release source; Python dependency
+  lists come from the dependency project, not a pinned inventory here.
+- `values` in the manifest supply service account, application directory, ports,
+  database name and UI repository defaults. Keep test settings and the runtime
+  test script consistent if changing these deployment defaults.
+- **UI git ref** selects a branch, tag or commit (default `main`); no upstream
+  commit is hardcoded in the spec. Select a commit in ReqPM for reproducible UI
+  builds.
 - `reqpm/prepare.sh` runs in a mock chroot with network access before the SRPM is
   built. It vendors the Receptor sources for the **Receptor git ref** parameter
   (blank selects the latest stable tag) and updates `receptor_version` and
   `receptor_go_version` in the spec.
+- Podman is a standard runtime requirement of the TAAP application RPM.
+  Generic system/build dependencies remain in the spec template; additional
+  Python requirements such as `logutils` must be managed in the ReqPM dependency
+  project.
 - `reqpm/test.sh` sets up and checks the installed application for the release's
   **Test** button. The `test` section of `reqpm.yaml` also sets the EL version,
   web port and health check, and the test VM/container size.
@@ -44,7 +58,8 @@ Check the test script with `python3 -m unittest test_reqpm_setup`.
 The complete resource repository is supplied to RPM as
 `release-resources.tar.gz`, with a `release-resources/` top-level directory.
 The spec extracts it during `%prep` and applies branding before the UI build.
-Files alongside the spec are also available individually as RPM sources.
+Rendered files alongside the spec are also available individually as RPM sources;
+the `.in` template inputs are not copied as individual sources.
 
 `PRODUCT=TAAP` controls the document title and product-name displays. The overlay
 replaces the login/header/About logo, favicon and visible AWX translation values.
@@ -68,5 +83,4 @@ Services run as the `taap` user and group, with `taap-*.service` and
 `/var/lib/taap` and `/var/log/taap` alias the internal AWX configuration, data
 and log paths. The separately bundled upstream `receptor` RPM, Python
 dependencies and internal AWX paths retain their existing names.
-The exported UI ref is pinned to the checked upstream `main` commit; update it only
-after checking the overlay and testing the rendered UI.
+Check the branding overlay and runtime test when updating the selected UI ref.

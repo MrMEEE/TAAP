@@ -3,8 +3,38 @@ templates:
     label: TAAP (AWX + Receptor)
     description: AWX-based automation platform with web UI, services and a bundled Receptor
     spec: taap.spec
+    render:
+      taap.spec.in: taap.spec
+      taap-settings.py.in: taap-settings.py
+      taap-uwsgi.ini.in: taap-uwsgi.ini
+      taap-nginx.conf.in: taap-nginx.conf
+      taap-receptor.conf.in: taap-receptor.conf
+      taap-web.service.in: taap-web.service
+      taap-daphne.service.in: taap-daphne.service
+      taap-dispatcher.service.in: taap-dispatcher.service
+      taap-callback-receiver.service.in: taap-callback-receiver.service
+      taap-wsrelay.service.in: taap-wsrelay.service
+      taap-ws-heartbeat.service.in: taap-ws-heartbeat.service
+      taap-cache-clear.service.in: taap-cache-clear.service
+      taap-receptor.service.in: taap-receptor.service
+      taap.target.in: taap.target
+    values:
+      ui_repo: https://github.com/ansible/ansible-ui.git
+      service_user: taap
+      app_home: /var/lib/awx
+      database_name: awx
+      uwsgi_port: 8050
+      daphne_port: 8051
+      relay_port: 8013
+      web_port: 8043
+      receptor_port: 27199
     requires_network: true
     parameters:
+      ui_ref:
+        label: UI git ref
+        help: Branch, tag or commit used to build the TAAP-branded UI
+        default: main
+        pattern: '[A-Za-z0-9][A-Za-z0-9_./-]*'
       receptor_ref:
         label: Receptor git ref
         help: Tag, branch or commit; blank selects the latest stable release

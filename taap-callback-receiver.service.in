@@ -6,9 +6,9 @@ PartOf=taap.target
 
 [Service]
 Type=simple
-User=taap
-Group=taap
-WorkingDirectory=/var/lib/awx
+User=@REQPM_VALUE_SERVICE_USER@
+Group=@REQPM_VALUE_SERVICE_USER@
+WorkingDirectory=@REQPM_VALUE_APP_HOME@
 ExecStart=/usr/bin/awx-manage run_callback_receiver
 Restart=on-failure
 RestartSec=5

@@ -1,0 +1,19 @@
+[Unit]
+Description=TAAP receptor mesh node
+After=network-online.target redis.service valkey.service postgresql.service
+Wants=network-online.target
+PartOf=taap.target
+
+[Service]
+Type=simple
+User=@REQPM_VALUE_SERVICE_USER@
+Group=@REQPM_VALUE_SERVICE_USER@
+WorkingDirectory=@REQPM_VALUE_APP_HOME@
+ExecStart=/usr/bin/receptor --config /etc/receptor/receptor.conf
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=awx-receptor
+RuntimeDirectoryPreserve=yes
+
+[Install]
+WantedBy=taap.target
