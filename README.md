@@ -1,7 +1,6 @@
 # TAAP - The Angry Automation Potato
 
 Release resources for TAAP, an independently branded RPM build of AWX.
-Upstream application code and APIs remain unchanged.
 
 - `logo.png`: approved TAAP project logo.
 - `logo-transparent.png`: original artwork with a transparent background.
@@ -13,6 +12,8 @@ Upstream application code and APIs remain unchanged.
 - `taap-*.service.in`, `taap.target.in`, and configuration templates: rendered RPM
   extra sources. Generated specs and service/configuration files are not stored.
 - `brand_ui.py`: branding overlay for the disposable ansible-ui source checkout.
+- `brand_awx.py`, `taap_versions.py`, `taapVersions.ts`: the authenticated
+  installed-RPM version endpoint and its About-dialog integration.
 - `notificationPermission.ts`, `useNotificationAdminOrganizations.ts`: targeted
   notification-permission compatibility for the UI.
 - `login-branding.css`: responsive login-only logo alignment; does not affect the masthead.
@@ -47,6 +48,9 @@ defines the `TAAP (AWX + Receptor)` template:
 - `reqpm/test.sh` sets up and checks the installed application for the release's
   **Test** button. The `test` section of `reqpm.yaml` also sets the EL version,
   web port and health check, and the test VM/container size.
+  OpenShift tests require `/dev/fuse` and use a separate rootless Podman
+  FUSE-overlay store; this avoids VFS layer duplication and supports AWX's
+  certificate-directory overlay mounts. VM tests retain their normal storage.
 
 Use **Fresh spec build** to load this spec, replacing the current package spec.
 Normal builds preserve manual/AI fixes already saved in ReqPM. Back up any later
@@ -70,8 +74,11 @@ tries the UI's notification-admin role filter. If the backend specifically
 rejects that role as invalid for organizations, it retries with the equivalent
 `add_notificationtemplate` permission. Other errors remain visible, and UI
 versions that no longer use the legacy filter are left unchanged.
-It preserves translation keys, API routes, Python modules,
-upstream links and copyright notices.
+The About dialog queries an authenticated TAAP endpoint for the installed
+`taap-core`, `taap-ui` and `receptor` RPM version-release values, including
+independently updated packages. An absent package is reported as not installed;
+query failures are shown in the dialog. Existing upstream routes and copyright
+notices remain unchanged.
 The application RPMs are `taap`, `taap-core` and `taap-ui`. They provide the
 legacy RPM names for dependencies but conflict with installed AWX RPMs; migration
 from an existing AWX installation is not supported.

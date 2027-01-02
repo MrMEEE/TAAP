@@ -26,6 +26,39 @@ def brand_ui(checkout: Path, resources: Path) -> None:
     masthead_content = masthead.read_text()
     if original_brand not in masthead_content and image_brand not in masthead_content:
         raise RuntimeError('Unsupported ansible-ui masthead brand component')
+    about = checkout / 'frontend' / 'common' / 'AboutModal.tsx'
+    if not about.is_file():
+        raise RuntimeError(f'Unsupported ansible-ui layout: missing {about}')
+    about_content = about.read_text()
+    about_import = "import { useTaapVersions } from './taapVersions';\n"
+    hook_anchor = '  const { t } = useTranslation();\n'
+    hook = '  const { versions, error } = useTaapVersions();\n'
+    layouts = {
+        tag: (f'          <{tag} component="dt">{{t(\'Version\')}}</{tag}>\n'
+              f'          <{tag} component="dd">{{process.env.VERSION}}</{tag}>')
+        for tag in ('TextListItem', 'Content')
+    }
+    matches = [tag for tag, block in layouts.items() if block in about_content]
+    already_branded = "['taap-core', 'taap-ui', 'receptor'] as const" in about_content
+    if len(matches) > 1 or (not matches and not already_branded):
+        raise RuntimeError('Unsupported ansible-ui About dialog')
+    tag = matches[0] if matches else None
+    replacement = """          {(['taap-core', 'taap-ui', 'receptor'] as const).map((name) => (
+            <Fragment key={name}>
+              <VERSION_TAG component="dt">{name}</VERSION_TAG>
+              <VERSION_TAG component="dd">
+                {error ? t('Unable to load RPM versions') : versions ? versions[name] ?? t('Not installed') : t('Loading…')}
+              </VERSION_TAG>
+            </Fragment>
+          ))}""".replace('VERSION_TAG', tag or 'Content')
+    if about_content.count(hook_anchor) != 1:
+        raise RuntimeError('Unsupported ansible-ui About dialog')
+    if about_import not in about_content:
+        about_content = about_import + "import { Fragment } from 'react';\n" + about_content
+    if hook not in about_content:
+        about_content = about_content.replace(hook_anchor, hook_anchor + hook)
+    if tag:
+        about_content = about_content.replace(layouts[tag], replacement)
     role_filter_files = (
         'administration/management-jobs/ManagementJobPage/ManagementJobPage.tsx',
         'resources/templates/TemplatePage/TemplatePage.tsx',
@@ -115,6 +148,8 @@ def brand_ui(checkout: Path, resources: Path) -> None:
     (login.parent / stylesheet).write_text(css)
     masthead.write_text(masthead_content.replace(original_brand, image_brand).replace(
         "import AwxBrand from '../../assets/awx-logo.svg';\n", ''))
+    about.write_text(about_content)
+    (about.parent / 'taapVersions.ts').write_text((resources / 'taapVersions.ts').read_text())
     for path, content in role_filter_changes:
         path.write_text(content)
     for name, content in role_helpers.items():

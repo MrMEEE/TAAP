@@ -25,6 +25,14 @@ class BrandingTests(unittest.TestCase):
             masthead = login.with_name('AwxMasthead.tsx')
             masthead.write_text("import AwxBrand from '../../assets/awx-logo.svg';\n"
                                 'const brand = <AwxBrand style={{ height: 60 }} />;\n')
+            about = checkout / 'frontend' / 'common' / 'AboutModal.tsx'
+            about.parent.mkdir(parents=True)
+            about.write_text(
+                "function About() {\n  const { t } = useTranslation();\n  return <>\n"
+                "          <TextListItem component=\"dt\">{t('Version')}</TextListItem>\n"
+                '          <TextListItem component="dd">{process.env.VERSION}</TextListItem>\n'
+                '          <div>Copyright Red Hat, Inc.</div>\n  </>;\n}\n')
+            shutil.copy2(Path(__file__).with_name('taapVersions.ts'), root / 'taapVersions.ts')
             role_files = [
                 'administration/management-jobs/ManagementJobPage/ManagementJobPage.tsx',
                 'resources/templates/TemplatePage/TemplatePage.tsx',
@@ -86,6 +94,15 @@ class BrandingTests(unittest.TestCase):
             self.assertEqual((login.parent / 'taap-login-branding.css').read_text(), css)
             self.assertIn('<img src="/assets/awx-logo.svg" alt="TAAP"', masthead.read_text())
             self.assertNotIn('import AwxBrand', masthead.read_text())
+            self.assertIn("['taap-core', 'taap-ui', 'receptor']", about.read_text())
+            self.assertIn('Copyright Red Hat, Inc.', about.read_text())
+            self.assertEqual(about.read_text().count("import { useTaapVersions }"), 1)
+            about.write_text(
+                "function About() {\n  const { t } = useTranslation();\n  return <>\n"
+                "          <Content component=\"dt\">{t('Version')}</Content>\n"
+                '          <Content component="dd">{process.env.VERSION}</Content>\n  </>;\n}\n')
+            brand_ui(checkout, root)
+            self.assertIn('<Content component="dt">{name}</Content>', about.read_text())
             for name in role_files:
                 content = (checkout / 'frontend' / 'awx' / name).read_text()
                 self.assertIn('useNotificationAdminOrganizations()', content)

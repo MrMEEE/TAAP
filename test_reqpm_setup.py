@@ -135,6 +135,39 @@ dnf() { [[ "$*" == '-y install passt' ]] || return 1; touch "$PASTA_FLAG"; echo 
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(installs.read_text().splitlines(), ['install'])
 
+    def test_test_container_uses_separate_fuse_overlay_store(self):
+        original = 'if [[ ${REQPM_CONTAINER_TEST' + section(
+            'if [[ ${REQPM_CONTAINER_TEST', '\nstep "Configuring PostgreSQL"')
+        setup = original.replace('/dev/fuse', '/dev/null')
+        flag, installs = self.tmp / 'fuse-overlayfs', self.tmp / 'installs'
+        mocks = '''
+command() {
+    if [[ "$*" == '-v fuse-overlayfs' ]]; then [[ -f "$FUSE_FLAG" ]]; else builtin command "$@"; fi
+}
+dnf() { [[ "$*" == '-y install fuse-overlayfs' ]] || return 1; touch "$FUSE_FLAG"; echo install >> "$INSTALLS"; }
+getent() { printf 'test:x:1:1::%s:/bin/bash\\n' "$TEST_HOME"; }
+install() { shift 5; mkdir -p "$@"; }
+chown() { :; }
+'''
+        account = subprocess.check_output(['id', '-un'], text=True).strip()
+        group = subprocess.check_output(['id', '-gn'], text=True).strip()
+        for _ in range(2):
+            result = bash(mocks + setup, REQPM_CONTAINER_TEST='1', service_user=account,
+                          service_group=group, TEST_HOME=str(self.tmp),
+                          FUSE_FLAG=str(flag), INSTALLS=str(installs))
+            self.assertEqual(result.returncode, 0, result.stderr)
+        config = (self.tmp / '.config/containers/storage.conf.d/99-reqpm-test.conf').read_text()
+        self.assertIn('driver = "overlay"', config)
+        self.assertIn(f'graphroot = "{self.tmp}/.local/share/containers/reqpm-test-overlay"', config)
+        self.assertIn(f'runroot = "/run/user/{os.getuid()}/reqpm-test-overlay"', config)
+        self.assertIn('mount_program = "/usr/bin/fuse-overlayfs"', config)
+        self.assertEqual(installs.read_text().splitlines(), ['install'])
+        missing = bash(mocks + original.replace('/dev/fuse', str(self.tmp / 'no-fuse')),
+                       REQPM_CONTAINER_TEST='1', service_user=account, service_group=group,
+                       TEST_HOME=str(self.tmp), FUSE_FLAG=str(flag), INSTALLS=str(installs))
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn('requires', missing.stderr)
+
     def test_user_session_is_enabled_before_services(self):
         session = section('step "Configuring AWX user session"\n', '\nstep "Configuring container user namespaces"')
         session = session.replace('/run/user/', '"$TEST_RUNTIME"/').replace(

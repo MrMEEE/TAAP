@@ -24,11 +24,23 @@ esac
 service_group=$(id -gn "$service_user")
 
 if [[ ${REQPM_CONTAINER_TEST:-0} == 1 ]]; then
+    if ! command -v fuse-overlayfs >/dev/null; then
+        dnf -y install fuse-overlayfs
+    fi
+    command -v fuse-overlayfs >/dev/null
+    [[ -c /dev/fuse ]] || { echo "Test container requires /dev/fuse for Podman overlay storage" >&2; exit 1; }
     home=$(getent passwd "$service_user" | cut -d: -f6)
     # A drop-in, because the distribution's own drop-in overrides storage.conf.
     storage_conf="$home/.config/containers/storage.conf.d"
     install -d -o "$service_user" -g "$service_group" "$home/.config" "$home/.config/containers" "$storage_conf"
-    printf '[storage]\ndriver = "vfs"\n' > "$storage_conf/99-reqpm-test.conf"
+    cat > "$storage_conf/99-reqpm-test.conf" <<EOF
+[storage]
+driver = "overlay"
+graphroot = "$home/.local/share/containers/reqpm-test-overlay"
+runroot = "/run/user/$(id -u "$service_user")/reqpm-test-overlay"
+[storage.options.overlay]
+mount_program = "/usr/bin/fuse-overlayfs"
+EOF
     chown "$service_user:$service_group" "$storage_conf/99-reqpm-test.conf"
 fi
 
@@ -124,11 +136,16 @@ if options:
     )
 PY
 manager=$(runuser -u "$service_user" -- env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS \
-    sh -c 'cd /var/lib/awx && podman info --format "{{.Host.CgroupManager}}"')
+    sh -c 'cd /var/lib/awx && timeout 30s podman info --format "{{.Host.CgroupManager}}"')
 [[ $manager == systemd ]] || {
     echo "AWX Podman is not using the systemd cgroup manager: $manager" >&2
     exit 1
 }
+if [[ ${REQPM_CONTAINER_TEST:-0} == 1 ]]; then
+    driver=$(runuser -u "$service_user" -- env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS \
+        sh -c 'cd /var/lib/awx && timeout 30s podman info --format "{{.Store.GraphDriverName}}"')
+    [[ $driver == overlay ]] || { echo "Test Podman is not using overlay storage: $driver" >&2; exit 1; }
+fi
 
 step "Configuring Valkey Unix socket"
 usermod -a -G valkey "$service_user"
@@ -231,6 +248,7 @@ import http.cookiejar
 from html.parser import HTMLParser
 import json
 import ssl
+import subprocess
 import sys
 import urllib.parse
 import urllib.request
@@ -281,5 +299,13 @@ with client.open(request, timeout=20) as response:
     assert response.status == 200
 with client.open(base + '/api/v2/me/', timeout=20) as response:
     assert json.load(response)['results'][0]['username'] == 'admin'
+with client.open(base + '/api/v2/taap_versions/', timeout=20) as response:
+    versions = json.load(response)
+for package in ('taap-core', 'taap-ui', 'receptor'):
+    expected = subprocess.check_output(
+        ['rpm', '-q', '--qf', '%{VERSION}-%{RELEASE}', package], text=True,
+    )
+    assert versions[package] == expected, f'Incorrect RPM version for {package}'
+print('Installed RPM versions are available in the About dialog')
 PY
 echo "AWX setup and runtime checks passed"

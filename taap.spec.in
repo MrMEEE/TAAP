@@ -80,6 +80,7 @@ Conflicts:      awx-core
 BuildArch:      noarch
 Summary:        TAAP Python application and awx-manage
 Requires:       podman
+Requires:       rpm
 Requires:       gettext
 Requires:       git-core
 Requires:       xmlsec1
@@ -115,6 +116,7 @@ Receptor mesh networking service for AWX.
 %prep
 %autosetup -n %{name}-%{reqpm_awx_version}
 tar -xzf %{SOURCE15}
+python3 release-resources/brand_awx.py .
 # Remove development-only marker from packaged AWX
 rm -f awx/devonly.py
 tar -xzf %{SOURCE14}
