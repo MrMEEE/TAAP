@@ -31,7 +31,8 @@ def installed_versions():
 class TaapVersionsView(APIView):
     permission_classes = [IsAuthenticated]
 
-    def get(self, request):
+    # AWX's URL patterns pass ``version`` to every /api/v2/ view.
+    def get(self, request, *args, **kwargs):
         try:
             return Response(installed_versions())
         except (OSError, subprocess.TimeoutExpired, RuntimeError):

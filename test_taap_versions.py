@@ -80,7 +80,7 @@ class VersionApiTests(unittest.TestCase):
         ]
         request = APIRequestFactory().get('/')
         force_authenticate(request, user=SimpleNamespace(is_authenticated=True))
-        response = taap_versions.TaapVersionsView.as_view()(request)
+        response = taap_versions.TaapVersionsView.as_view()(request, version='v2')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, {'taap-core': '1.0-1', 'taap-ui': '1.1-2', 'receptor': '2.0-3'})
 
