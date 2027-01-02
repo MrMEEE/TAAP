@@ -59,7 +59,7 @@ class TestScriptTests(unittest.TestCase):
                 self.assertEqual(opener.open.call_args.args[0], asset_url)
 
     def test_dependency_check_accepts_renamed_application_rpms(self):
-        check = section('step "Checking packaged dependencies"\n', 'python3 -c')
+        check = section('step "Checking packaged dependencies"\n', '\nif [[ ${REQPM_CONTAINER_TEST')
         mocks = '''
 awx-manage() { :; }
 rpm() {

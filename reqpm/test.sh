@@ -22,7 +22,6 @@ case "$service_user" in
     *) echo "Unsupported AWX service account: $service_user" >&2; exit 1 ;;
 esac
 service_group=$(id -gn "$service_user")
-python3 -c 'import logutils'
 
 if [[ ${REQPM_CONTAINER_TEST:-0} == 1 ]]; then
     home=$(getent passwd "$service_user" | cut -d: -f6)

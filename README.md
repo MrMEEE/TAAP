@@ -43,8 +43,7 @@ defines the `TAAP (AWX + Receptor)` template:
   `receptor_go_version` in the spec.
 - Podman is a standard runtime requirement of the TAAP application RPM.
   Generic system/build dependencies remain in the spec template; additional
-  Python requirements such as `logutils` must be managed in the ReqPM dependency
-  project.
+  Python requirements must be managed in the ReqPM dependency project.
 - `reqpm/test.sh` sets up and checks the installed application for the release's
   **Test** button. The `test` section of `reqpm.yaml` also sets the EL version,
   web port and health check, and the test VM/container size.
