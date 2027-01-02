@@ -25,9 +25,11 @@ service_group=$(id -gn "$service_user")
 
 if [[ ${REQPM_CONTAINER_TEST:-0} == 1 ]]; then
     home=$(getent passwd "$service_user" | cut -d: -f6)
-    install -d -o "$service_user" -g "$service_group" "$home/.config/containers"
-    printf '[storage]\ndriver = "vfs"\n' > "$home/.config/containers/storage.conf"
-    chown "$service_user:$service_group" "$home/.config/containers/storage.conf"
+    # A drop-in, because the distribution's own drop-in overrides storage.conf.
+    storage_conf="$home/.config/containers/storage.conf.d"
+    install -d -o "$service_user" -g "$service_group" "$home/.config" "$home/.config/containers" "$storage_conf"
+    printf '[storage]\ndriver = "vfs"\n' > "$storage_conf/99-reqpm-test.conf"
+    chown "$service_user:$service_group" "$storage_conf/99-reqpm-test.conf"
 fi
 
 step "Configuring PostgreSQL"
@@ -146,9 +148,9 @@ runuser -u "$service_user" -- valkey-cli -s /var/run/redis/redis.sock ping | gre
 step "Migrating AWX and provisioning instance"
 chown -R "$service_user:$service_group" /var/log/tower
 runuser -u "$service_user" -- awx-manage migrate --noinput
-runuser -u "$service_user" -- awx-manage provision_instance --hostname "$(hostname)" --node_type hybrid
-runuser -u "$service_user" -- awx-manage register_queue --queuename default --hostnames "$(hostname)"
-runuser -u "$service_user" -- awx-manage register_queue --queuename controlplane --hostnames "$(hostname)"
+runuser -u "$service_user" -- awx-manage provision_instance --hostname "$(uname -n)" --node_type hybrid
+runuser -u "$service_user" -- awx-manage register_queue --queuename default --hostnames "$(uname -n)"
+runuser -u "$service_user" -- awx-manage register_queue --queuename controlplane --hostnames "$(uname -n)"
 runuser -u "$service_user" -- awx-manage register_default_execution_environments
 runuser -u "$service_user" -- awx-manage shell -c \
     "from django.conf import settings; settings.DEFAULT_CONTAINER_RUN_OPTIONS = ['--network', 'pasta']; assert settings.DEFAULT_CONTAINER_RUN_OPTIONS == ['--network', 'pasta']" \

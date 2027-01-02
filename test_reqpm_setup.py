@@ -103,7 +103,7 @@ runuser() { printf '%s\\n' "$*" >> "$CALLS"; }
     def test_provisioning_registers_and_checks_controlplane(self):
         provision = section('step "Migrating AWX and provisioning instance"\n', 'cat "$password_file"')
         mocks = '''
-hostname() { printf 'test-node'; }
+uname() { printf 'test-node'; }
 chown() { :; }
 runuser() {
     if [[ "$*" == *"DEFAULT_CONTROL_PLANE_QUEUE_NAME"* && "${FAIL_CHECK:-0}" == 1 ]]; then return 1; fi
